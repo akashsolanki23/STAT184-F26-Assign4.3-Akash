@@ -1,0 +1,195 @@
+---
+title: "Assignment 4.1 "
+author: "Akash Solanki, Jaiden"
+date: "2026-11-20"
+format: pdf
+editor: visual
+toc: true
+---
+## Context and Data
+
+This report looks at UC Berkely Admissions data (`r nrow(data)` total records) to see if *Gender* is connected to *Admission* outcomes from the dataset.
+
+```{r}
+#| label: setup-data
+#load the packagaes and read the data 
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(kableExtra)
+data <- read.csv("./berkeley_dataset.csv")
+```
+
+# Gender and Major Summaries
+
+The Acceptance overall at UC Berkely is **44.28%** for males and **34.58%** for Females and the acceptances rates allso change depending on major.
+
+```{r}
+#| label: summarize-gender-major
+# summerize the data using Gender and major 
+head(data)
+summary(data)
+table(data$Gender, data$Admission)
+
+data %>%
+  group_by(Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  ) %>%
+  kable() %>%
+  kable_classic()
+
+data %>%
+  group_by(Major) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  ) %>%
+  kable() %>%
+  kable_classic()
+```
+
+## Major Breakdown
+
+The major will be able to dictate the accptence rate and also the number of people that apply influence it. 
+```{r}
+#| label: fig-apps-gender-major
+#| fig-cap: "Total Applications by Major and Gender"
+#| fig-alt: "bar chart comparing applications ordered by gender and major"
+#| fig-width: 7
+#| fig-height: 4.5
+# Summarize applications and admission by major and gender
+apps_gm <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(Total = n())
+
+rates_gm <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  )
+
+ggplot(apps_gm, aes(x = Major, y = Total, fill = Gender)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  theme_minimal()
+```
+
+
+
+```{r}
+#| label: fig-rates-gender-major
+#| fig-cap: "Admission Rates by Major and Gender"
+#| fig-alt: "Bar chart showing admission rate by major for men and women "
+#| fig-width: 7
+#| fig-height: 4.5
+ggplot(rates_gm, aes(x = Major, y = Rate, fill = Gender)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  theme_minimal()
+```
+
+Looking at differrent majors you can see the differences in admission rate and across different departments in @fig-diff-gender-major.
+
+```{r}
+#| label: fig-diff-gender-major
+#| echo: true
+#| fig-cap: "Difference in Admission Rates Between Males and Females by Major"
+#| fig-alt: "Bar chart showing differences of men and women in different majors "
+#| fig-width: 7
+#| fig-height: 4.5
+# Plots difference in majors betwen males and females 
+diff_gm <- rates_gm %>%
+  select(Major, Gender, Rate) %>%
+  pivot_wider(names_from = Gender, values_from = Rate) %>%
+  mutate(Diff = M - F)
+
+ggplot(diff_gm, aes(x = Major, y = Diff, fill = Diff > 0)) +
+  geom_bar(stat = "identity") +
+  geom_hline(yintercept = 0, linetype = "dotted") +
+  theme_minimal()
+```
+
+# Conclusion
+
+In this dataset major choiceplays a major role alongside gender across departments see this link 
+(https://neilhatfield.github.io/STAT184/quarto_crash_course/makeRefs.html)
+
+
+# References
+
+University of California, Berkeley students and Oski mascot (*Home-Page-with-Oski-1.jpg*), image file provided for UC Berkeley admissions context.
+Quarto documentation and assignment guides: [crash course guide](https://neilhatfield.github.io/STAT184/quarto_crash_course/makeRefs.html) and [official Quarto help guide](https://quarto.org/docs/guide/).
+
+# Code Appendix
+
+```{r}
+#| label: code-appendix
+#| echo: true
+#| eval: false
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(kableExtra)
+data <- read.csv("./berkeley_dataset.csv")
+
+head(data)
+summary(data)
+table(data$Gender, data$Admission)
+
+data %>%
+  group_by(Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  ) %>%
+  kable() %>%
+  kable_classic()
+
+data %>%
+  group_by(Major) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  ) %>%
+  kable() %>%
+  kable_classic()
+
+apps_gm <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(Total = n())
+
+rates_gm <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Rate = Accepted / Total
+  )
+
+ggplot(apps_gm, aes(x = Major, y = Total, fill = Gender)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  theme_minimal()
+
+ggplot(rates_gm, aes(x = Major, y = Rate, fill = Gender)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  theme_minimal()
+
+diff_gm <- rates_gm %>%
+  select(Major, Gender, Rate) %>%
+  pivot_wider(names_from = Gender, values_from = Rate) %>%
+  mutate(Diff = M - F)
+
+ggplot(diff_gm, aes(x = Major, y = Diff, fill = Diff > 0)) +
+  geom_bar(stat = "identity") +
+  geom_hline(yintercept = 0, linetype = "dotted") +
+  theme_minimal()
+```
+---
